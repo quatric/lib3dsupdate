@@ -41,10 +41,19 @@ int ctrupdate_sys_thread(void *(*fn)(void *))
     return 0;
 }
 
-unsigned long long ctrupdate_sys_ms(void) { return osGetTime(); }
-void ctrupdate_sys_sleep_ms(int ms) { svcSleepThread((s64)ms * 1000000); }
+unsigned long long ctrupdate_sys_ms(void)
+{
+    return osGetTime();
+}
+void ctrupdate_sys_sleep_ms(int ms)
+{
+    svcSleepThread((s64)ms * 1000000);
+}
 
-mbedtls_ms_time_t mbedtls_ms_time(void) { return (mbedtls_ms_time_t)osGetTime(); }
+mbedtls_ms_time_t mbedtls_ms_time(void)
+{
+    return (mbedtls_ms_time_t)osGetTime();
+}
 
 /* ── Network ─────────────────────────────────────────────────────────────── */
 
@@ -103,7 +112,8 @@ int ctrupdate_sys_entropy(void *data, unsigned char *out, size_t len, size_t *ol
         u32 acc = 0;
         for (int k = 0; k < 16; k++) {
             u64 t0 = svcGetSystemTick();
-            for (int n = 0; n < (int)(t0 & 31) + 8; n++) scratch[(t0 + n * 37) & 255] += (u32)t0 ^ n;
+            for (int n = 0; n < (int)(t0 & 31) + 8; n++)
+                scratch[(t0 + n * 37) & 255] += (u32)t0 ^ n;
             u64 t1 = svcGetSystemTick();
             acc = (acc << 3 | acc >> 29) ^ (u32)(t1 - t0) ^ (u32)t1;
         }
@@ -121,7 +131,10 @@ int ctrupdate_sys_release_file(const char *path)
     return -1;
 }
 
-const char *ctrupdate_sys_sd_root(void) { return "sdmc:/"; }
+const char *ctrupdate_sys_sd_root(void)
+{
+    return "sdmc:/";
+}
 
 /* ── CIA ─────────────────────────────────────────────────────────────────── */
 

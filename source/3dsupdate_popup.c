@@ -18,8 +18,10 @@ int CTRUPDATE_Popup(uint32_t down, ctrupdate_popup *p)
     int result = CTRUPDATE_POPUP_OPEN;
     switch (CTRUPDATE_InstallState()) {
     case CTRUPDATE_INSTALL_IDLE:
-        if (a && CTRUPDATE_CanInstall()) CTRUPDATE_Install();
-        else if (a || b) open = 0;
+        if (a && CTRUPDATE_CanInstall())
+            CTRUPDATE_Install();
+        else if (a || b)
+            open = 0;
         break;
     case CTRUPDATE_INSTALL_DOWNLOADING:
     case CTRUPDATE_INSTALL_EXTRACTING:

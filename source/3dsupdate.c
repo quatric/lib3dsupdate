@@ -7,7 +7,7 @@
 #include <sys/stat.h>
 #include "3dsupdate_internal.h"
 
-#define MAX_BODY    (512 * 1024)
+#define MAX_BODY       (512 * 1024)
 #define DOWNLOAD_SHARE 80 /* percent of the progress bar spent downloading */
 
 static volatile ctrupdate_state state = CTRUPDATE_IDLE;
@@ -50,7 +50,7 @@ static void *check_thread(void *arg)
     (void)arg;
     ctrupdate_state result = CTRUPDATE_FAILED;
     char tag[sizeof latest];
-    membuf_t body = { malloc(MAX_BODY + 1), 0 };
+    membuf_t body = {malloc(MAX_BODY + 1), 0};
 
     if (body.data && ctrupdate_sys_net_up(&cancelled) == 0 && !cancelled) {
         char api[256];
@@ -61,7 +61,8 @@ static void *check_thread(void *arg)
                 snprintf(latest, sizeof latest, "%s", tag);
                 snprintf(message, sizeof message, "Version %s is available (you have %s%s).", latest,
                          isdigit((unsigned char)current[0]) ? "v" : "", current);
-                if (ctrupdate_release_asset(body.data, tag, ctrupdate_sys_is_cia(), asset, sizeof asset) < 0) asset[0] = 0;
+                if (ctrupdate_release_asset(body.data, tag, ctrupdate_sys_is_cia(), asset, sizeof asset) < 0)
+                    asset[0] = 0;
                 result = CTRUPDATE_AVAILABLE;
             } else {
                 result = CTRUPDATE_UP_TO_DATE;
@@ -109,7 +110,10 @@ static int file_sink(void *ctx, const unsigned char *data, size_t len)
     return 0;
 }
 
-static void on_length(void *ctx, long long len) { ((download_t *)ctx)->total = len; }
+static void on_length(void *ctx, long long len)
+{
+    ((download_t *)ctx)->total = len;
+}
 
 static void on_extract(void *ctx, unsigned long long done, unsigned long long total)
 {
@@ -150,7 +154,7 @@ static int install_cia(void)
 {
     install_dir[0] = 0;
     if (ctrupdate_sys_cia_begin() != 0) return fail("cannot start installing");
-    download_t d = { NULL, -1, 0 };
+    download_t d = {NULL, -1, 0};
     int ok = ctrupdate_sys_net_up(&cancelled) == 0 &&
              ctrupdate_http_get(asset, "application/octet-stream", cia_sink, on_length, &d, &cancelled) == 0;
     ctrupdate_sys_net_down();
@@ -192,7 +196,7 @@ static int install(void)
 
     int is_zip = has_ext(asset, ".zip");
     snprintf(tmp, 320, "%s/3dsupdate-download.tmp", root);
-    download_t d = { fopen(tmp, "wb"), -1, 0 };
+    download_t d = {fopen(tmp, "wb"), -1, 0};
     if (!d.f) {
         free(tmp);
         return fail("cannot write to the SD card");
@@ -217,15 +221,17 @@ static int install(void)
 
     if (is_zip) {
         if (ctrupdate_extract(tmp, install_dir, exe[0] ? exe : NULL, on_extract, NULL, install_error,
-                               sizeof install_error) < 0)
+                              sizeof install_error) < 0)
             goto out;
     } else {
         /* A bare .3dsx replaces the running file. */
         const char *ext = ".3dsx";
         char target[512];
         mkdir(install_dir, 0777);
-        if (exe[0] && has_ext(exe, ext)) snprintf(target, sizeof target, "%s/%s", install_dir, exe);
-        else snprintf(target, sizeof target, "%s/%s%s", install_dir, repo, ext);
+        if (exe[0] && has_ext(exe, ext))
+            snprintf(target, sizeof target, "%s/%s", install_dir, exe);
+        else
+            snprintf(target, sizeof target, "%s/%s%s", install_dir, repo, ext);
         if (ctrupdate_replace(tmp, target) != 0) {
             fail("could not replace the app");
             goto out;
@@ -254,15 +260,25 @@ void CTRUPDATE_SetAppPath(const char *path)
     if (!path || !strchr(path, '/') || path[strlen(path) - 1] == '/') return;
     /* Only the SD card is ours to write: not 3dslink:/ or romfs:/. */
     const char *sd = ctrupdate_sys_sd_root();
-    if (!strncmp(path, "sdmc:/", 6)) snprintf(app_path, sizeof app_path, "%s%s", sd, path + 6);
-    else if (!strncmp(path, "sd:/", 4)) snprintf(app_path, sizeof app_path, "%s%s", sd, path + 4);
-    else if (path[0] == '/') snprintf(app_path, sizeof app_path, "%s%s", sd, path + 1);
-    else if (!strchr(path, ':')) snprintf(app_path, sizeof app_path, "%s%s", sd, path);
+    if (!strncmp(path, "sdmc:/", 6))
+        snprintf(app_path, sizeof app_path, "%s%s", sd, path + 6);
+    else if (!strncmp(path, "sd:/", 4))
+        snprintf(app_path, sizeof app_path, "%s%s", sd, path + 4);
+    else if (path[0] == '/')
+        snprintf(app_path, sizeof app_path, "%s%s", sd, path + 1);
+    else if (!strchr(path, ':'))
+        snprintf(app_path, sizeof app_path, "%s%s", sd, path);
 }
 
-int CTRUPDATE_IsInstalledTitle(void) { return ctrupdate_sys_is_cia(); }
+int CTRUPDATE_IsInstalledTitle(void)
+{
+    return ctrupdate_sys_is_cia();
+}
 
-int CTRUPDATE_CanInstall(void) { return state == CTRUPDATE_AVAILABLE && asset[0]; }
+int CTRUPDATE_CanInstall(void)
+{
+    return state == CTRUPDATE_AVAILABLE && asset[0];
+}
 
 int CTRUPDATE_Install(void)
 {
@@ -281,14 +297,29 @@ int CTRUPDATE_Install(void)
     return 0;
 }
 
-ctrupdate_install_state CTRUPDATE_InstallState(void) { return install_state; }
-int CTRUPDATE_Progress(void) { return progress; }
-const char *CTRUPDATE_InstallError(void) { return install_error; }
-const char *CTRUPDATE_InstallDir(void) { return install_dir; }
+ctrupdate_install_state CTRUPDATE_InstallState(void)
+{
+    return install_state;
+}
+int CTRUPDATE_Progress(void)
+{
+    return progress;
+}
+const char *CTRUPDATE_InstallError(void)
+{
+    return install_error;
+}
+const char *CTRUPDATE_InstallDir(void)
+{
+    return install_dir;
+}
 
 /* ── Shared ──────────────────────────────────────────────────────────────── */
 
-ctrupdate_state CTRUPDATE_State(void) { return state; }
+ctrupdate_state CTRUPDATE_State(void)
+{
+    return state;
+}
 
 ctrupdate_state CTRUPDATE_Wait(int timeout_ms)
 {
@@ -303,8 +334,7 @@ ctrupdate_state CTRUPDATE_Wait(int timeout_ms)
 void CTRUPDATE_Cancel(void)
 {
     cancelled = 1;
-    if (install_state == CTRUPDATE_INSTALL_IDLE &&
-        (state == CTRUPDATE_CHECKING || state == CTRUPDATE_AVAILABLE))
+    if (install_state == CTRUPDATE_INSTALL_IDLE && (state == CTRUPDATE_CHECKING || state == CTRUPDATE_AVAILABLE))
         state = CTRUPDATE_CANCELLED;
 }
 
@@ -315,7 +345,19 @@ int CTRUPDATE_TakeNotice(void)
     return 1;
 }
 
-const char *CTRUPDATE_Latest(void) { return latest; }
-const char *CTRUPDATE_Current(void) { return current; }
-const char *CTRUPDATE_Url(void) { return url; }
-const char *CTRUPDATE_Message(void) { return message; }
+const char *CTRUPDATE_Latest(void)
+{
+    return latest;
+}
+const char *CTRUPDATE_Current(void)
+{
+    return current;
+}
+const char *CTRUPDATE_Url(void)
+{
+    return url;
+}
+const char *CTRUPDATE_Message(void)
+{
+    return message;
+}

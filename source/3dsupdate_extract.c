@@ -69,7 +69,8 @@ static int safe_relative(const char *rel)
         size_t n = strcspn(p, "/");
         if ((n == 2 && !strncmp(p, "..", 2)) || (n == 1 && p[0] == '.')) return 0;
         p += n;
-        while (*p == '/') p++;
+        while (*p == '/')
+            p++;
     }
     return 1;
 }
@@ -163,7 +164,7 @@ int ctrupdate_extract(const char *zip_path, const char *app_dir, const char *exe
     int result = -1, written = 0;
     const char *ext = exe_name ? strrchr(exe_name, '.') : NULL;
     mz_uint exe_entry = count;
-    writer_t w = { NULL, 0, 0, progress, ctx };
+    writer_t w = {NULL, 0, 0, progress, ctx};
     if (!install || !path || !tmp || !iobuf) {
         snprintf(err, err_len, "out of memory");
         goto out;
@@ -186,7 +187,10 @@ int ctrupdate_extract(const char *zip_path, const char *app_dir, const char *exe
         if (!install[i] || !mz_zip_reader_file_stat(&zip, i, &st)) continue;
         const char *rel = st.m_filename + prefix_len;
         if (strchr(rel, '/') || !has_ext(rel, ext)) continue;
-        if (exe_entry != count) { exe_entry = count; break; } /* more than one: leave the names alone */
+        if (exe_entry != count) {
+            exe_entry = count;
+            break;
+        } /* more than one: leave the names alone */
         exe_entry = i;
     }
 

@@ -26,8 +26,8 @@ int main(int argc, char **argv)
 
         if (!done && (int)CTRUPDATE_State() != last_state) {
             last_state = CTRUPDATE_State();
-            static const char *names[] = { "idle", "checking", "up to date", "update available", "could not check",
-                                           "cancelled" };
+            static const char *names[] = {"idle",     "checking", "up to date", "update available", "could not check",
+                                          "cancelled"};
             printf("check: %s\n", names[last_state]);
         }
         int st = CTRUPDATE_Popup(down, &pop);
