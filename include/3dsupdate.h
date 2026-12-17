@@ -28,20 +28,20 @@ extern "C" {
 #endif
 
 typedef enum {
-    CTRUPDATE_IDLE = 0,     /* CTRUPDATE_Start not called yet */
-    CTRUPDATE_CHECKING,     /* thread running */
-    CTRUPDATE_UP_TO_DATE,   /* no release newer than the running version */
-    CTRUPDATE_AVAILABLE,    /* CTRUPDATE_Latest() is newer */
-    CTRUPDATE_FAILED,       /* no network, TLS or HTTP error, bad reply */
-    CTRUPDATE_CANCELLED,    /* CTRUPDATE_Cancel was called */
+    CTRUPDATE_IDLE = 0,   /* CTRUPDATE_Start not called yet */
+    CTRUPDATE_CHECKING,   /* thread running */
+    CTRUPDATE_UP_TO_DATE, /* no release newer than the running version */
+    CTRUPDATE_AVAILABLE,  /* CTRUPDATE_Latest() is newer */
+    CTRUPDATE_FAILED,     /* no network, TLS or HTTP error, bad reply */
+    CTRUPDATE_CANCELLED,  /* CTRUPDATE_Cancel was called */
 } ctrupdate_state;
 
 typedef enum {
     CTRUPDATE_INSTALL_IDLE = 0,
     CTRUPDATE_INSTALL_DOWNLOADING,
-    CTRUPDATE_INSTALL_EXTRACTING,  /* unpacking the zip, or finishing the CIA install */
-    CTRUPDATE_INSTALL_DONE,        /* the new version is in place */
-    CTRUPDATE_INSTALL_FAILED,      /* see CTRUPDATE_InstallError(); the old copy is untouched */
+    CTRUPDATE_INSTALL_EXTRACTING, /* unpacking the zip, or finishing the CIA install */
+    CTRUPDATE_INSTALL_DONE,       /* the new version is in place */
+    CTRUPDATE_INSTALL_FAILED,     /* see CTRUPDATE_InstallError(); the old copy is untouched */
 } ctrupdate_install_state;
 
 /* Start a background check of github.com/<owner>/<repo>/releases against
@@ -109,11 +109,11 @@ const char *CTRUPDATE_InstallDir(void);
  * the app the way it normally exits. */
 enum { CTRUPDATE_POPUP_CLOSED = 0, CTRUPDATE_POPUP_OPEN, CTRUPDATE_POPUP_EXIT };
 typedef struct {
-    const char *title;   /* "Update available", "Updating...", "Updated", "Update failed" */
-    char text[160];      /* e.g. "Version v1.3.0 is available (you have v1.2.0)." */
-    const char *detail;  /* a second line (the releases URL) or "" */
-    const char *hint;    /* buttons, e.g. "A: Update now    B: Later", or "" */
-    int progress;        /* 0-100 while updating (draw a bar), else -1 */
+    const char *title;  /* "Update available", "Updating...", "Updated", "Update failed" */
+    char text[160];     /* e.g. "Version v1.3.0 is available (you have v1.2.0)." */
+    const char *detail; /* a second line (the releases URL) or "" */
+    const char *hint;   /* buttons, e.g. "A: Update now    B: Later", or "" */
+    int progress;       /* 0-100 while updating (draw a bar), else -1 */
 } ctrupdate_popup;
 int CTRUPDATE_Popup(uint32_t keys_down, ctrupdate_popup *popup);
 

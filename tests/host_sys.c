@@ -24,11 +24,20 @@ unsigned long long ctrupdate_sys_ms(void)
     return (unsigned long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
-void ctrupdate_sys_sleep_ms(int ms) { usleep(ms * 1000); }
+void ctrupdate_sys_sleep_ms(int ms)
+{
+    usleep(ms * 1000);
+}
 
-mbedtls_ms_time_t mbedtls_ms_time(void) { return (mbedtls_ms_time_t)ctrupdate_sys_ms(); }
+mbedtls_ms_time_t mbedtls_ms_time(void)
+{
+    return (mbedtls_ms_time_t)ctrupdate_sys_ms();
+}
 
-int ctrupdate_sys_net_up(volatile int *cancel) { return *cancel ? -1 : 0; }
+int ctrupdate_sys_net_up(volatile int *cancel)
+{
+    return *cancel ? -1 : 0;
+}
 void ctrupdate_sys_net_down(void) {}
 
 int ctrupdate_sys_entropy(void *data, unsigned char *out, size_t len, size_t *olen)
@@ -41,14 +50,24 @@ int ctrupdate_sys_entropy(void *data, unsigned char *out, size_t len, size_t *ol
     return n == len ? 0 : -1;
 }
 
-int ctrupdate_sys_release_file(const char *path) { (void)path; return -1; }
+int ctrupdate_sys_release_file(const char *path)
+{
+    (void)path;
+    return -1;
+}
 
 /* Desktop stand-in for the SD card: build/sd. */
-const char *ctrupdate_sys_sd_root(void) { return "build/sd/"; }
+const char *ctrupdate_sys_sd_root(void)
+{
+    return "build/sd/";
+}
 
 /* HOST_CIA=1 pretends to be an installed title; the "installed" CIA is
  * written to build/sd/installed.cia only once it is complete. */
-int ctrupdate_sys_is_cia(void) { return getenv("HOST_CIA") != NULL; }
+int ctrupdate_sys_is_cia(void)
+{
+    return getenv("HOST_CIA") != NULL;
+}
 
 static FILE *cia;
 

@@ -20,9 +20,9 @@
 #include "3dsupdate_internal.h"
 #include "3dsupdate_certs.h"
 
-#define TIMEOUT_MS     15000
-#define MAX_REDIRECTS  5
-#define URL_MAX        2048
+#define TIMEOUT_MS    15000
+#define MAX_REDIRECTS 5
+#define URL_MAX       2048
 
 /* ── Connection ──────────────────────────────────────────────────────────── */
 
@@ -47,7 +47,7 @@ static int wait_fd(conn_t *c, int events)
     /* Poll in short slices so a cancel is noticed quickly. */
     for (int waited = 0; waited < TIMEOUT_MS; waited += 250) {
         if (*c->cancel) return -1;
-        struct pollfd p = { .fd = c->fd, .events = events, .revents = 0 };
+        struct pollfd p = {.fd = c->fd, .events = events, .revents = 0};
         int ret = poll(&p, 1, 250);
         if (ret < 0) return -1;
         if (ret > 0) return 0;
@@ -226,8 +226,8 @@ static int split_url(const char *url, char *host, size_t host_len, const char **
     return 0;
 }
 
-int ctrupdate_http_get(const char *start_url, const char *accept, ctrupdate_sink sink, void (*on_length)(void *, long long),
-                       void *ctx, volatile int *cancel)
+int ctrupdate_http_get(const char *start_url, const char *accept, ctrupdate_sink sink,
+                       void (*on_length)(void *, long long), void *ctx, volatile int *cancel)
 {
     char *url = malloc(URL_MAX), *line = malloc(URL_MAX), *location = malloc(URL_MAX);
     conn_t *c = malloc(sizeof *c);
@@ -266,13 +266,19 @@ int ctrupdate_http_get(const char *start_url, const char *accept, ctrupdate_sink
         int bad = 0;
         for (;;) {
             int n = conn_line(c, line, URL_MAX);
-            if (n < 0) { bad = 1; break; }
+            if (n < 0) {
+                bad = 1;
+                break;
+            }
             if (n == 0) break;
-            if (!strncasecmp(line, "content-length:", 15)) length = strtoll(line + 15, NULL, 10);
-            else if (!strncasecmp(line, "transfer-encoding:", 18) && strcasestr(line + 18, "chunked")) chunked = 1;
+            if (!strncasecmp(line, "content-length:", 15))
+                length = strtoll(line + 15, NULL, 10);
+            else if (!strncasecmp(line, "transfer-encoding:", 18) && strcasestr(line + 18, "chunked"))
+                chunked = 1;
             else if (!strncasecmp(line, "location:", 9)) {
                 const char *v = line + 9;
-                while (*v == ' ') v++;
+                while (*v == ' ')
+                    v++;
                 snprintf(location, URL_MAX, "%s", v);
             }
         }
@@ -300,10 +306,16 @@ int ctrupdate_http_get(const char *start_url, const char *accept, ctrupdate_sink
             if (on_length) on_length(ctx, -1);
             result = 0;
             for (;;) {
-                if (conn_line(c, line, URL_MAX) < 0) { result = -1; break; }
+                if (conn_line(c, line, URL_MAX) < 0) {
+                    result = -1;
+                    break;
+                }
                 long long size = strtoll(line, NULL, 16);
                 if (size <= 0) break;
-                if (conn_body(c, size, sink, ctx) < 0 || conn_line(c, line, URL_MAX) < 0) { result = -1; break; }
+                if (conn_body(c, size, sink, ctx) < 0 || conn_line(c, line, URL_MAX) < 0) {
+                    result = -1;
+                    break;
+                }
             }
         } else {
             if (on_length) on_length(ctx, length);
