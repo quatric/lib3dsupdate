@@ -113,6 +113,35 @@ int main(int argc, char **argv)
     CHECK(file_is("build/sd/3ds/Mine.3dsx", "new 3dsx"));
     CHECK(stat("build/sd/3ds/MyApp.3dsx", &st) != 0);
 
+    /* crash record -> Sentry envelope */
+    ctrupdate_crash_record cr;
+    memset(&cr, 0, sizeof cr);
+    cr.magic = CTRUPDATE_CRASH_MAGIC;
+    cr.size = sizeof cr;
+    snprintf(cr.app, sizeof cr.app, "MyApp");
+    snprintf(cr.version, sizeof cr.version, "1.2.3");
+    cr.type = 1;
+    cr.pc = 0x00101234;
+    cr.nframes = 2;
+    cr.frames[0] = 0x00105001;
+    cr.frames[1] = 0x00106000;
+    cr.check = ctrupdate_crash_check(&cr);
+    CHECK(ctrupdate_crash_valid(&cr));
+    char env[4096];
+    int en = ctrupdate_crash_envelope(&cr, env, sizeof env);
+    CHECK(en > 0 && strstr(env, "\"release\":\"MyApp@1.2.3\"") && strstr(env, "ARM11 exception at 0x00101234"));
+    CHECK(en > 0 && strstr(env, "\"type\":\"Data abort\"") && strstr(env, "\"instruction_addr\":\"0x00106000\""));
+    CHECK(en > 0 && strstr(env, "0x00106000") < strstr(env, "0x00105001")); /* oldest call first */
+    CHECK(ctrupdate_crash_envelope(&cr, env, 100) == -1);
+    cr.r[3] ^= 1;
+    CHECK(!ctrupdate_crash_valid(&cr) && ctrupdate_crash_envelope(&cr, env, sizeof env) == -1);
+    char curl[300];
+    CHECK(ctrupdate_crash_url("https://abc123@o1.ingest.us.sentry.io/42", curl, sizeof curl) == 0);
+    CHECK(strstr(curl, "https://o1.ingest.us.sentry.io/api/42/envelope/") && strstr(curl, "sentry_key=abc123"));
+    CHECK(ctrupdate_crash_url("http://abc@h/1", curl, sizeof curl) == -1);
+    CHECK(ctrupdate_crash_url("https://@h/1", curl, sizeof curl) == -1);
+    CHECK(ctrupdate_crash_url("https://k@h", curl, sizeof curl) == -1);
+
     if (argc > 1) {
         FILE *f = fopen(argv[1], "rb");
         static char buf[1 << 20];

@@ -14,6 +14,36 @@ typedef int (*ctrupdate_sink)(void *ctx, const unsigned char *data, size_t len);
 int ctrupdate_http_get(const char *url, const char *accept, ctrupdate_sink sink, void (*on_length)(void *, long long),
                        void *ctx, volatile int *cancel);
 
+/* One HTTPS POST (no redirects). Returns the HTTP status, or 0 when there was no reply. */
+int ctrupdate_http_post(const char *url, const char *content_type, const char *body, size_t len, volatile int *cancel);
+
+/* The app's own file as an SD path ("sdmc:/3ds/MyApp/MyApp.3dsx"), or "" when not set. */
+const char *ctrupdate_app_file(void);
+
+/* Crash reports. A record is what the exception handler saves: fixed size, registers and call-stack addresses only. */
+#include <stdint.h>
+#define CTRUPDATE_CRASH_MAGIC  0x52435443u /* "CTCR" */
+#define CTRUPDATE_CRASH_FRAMES 24
+typedef struct {
+    uint32_t magic, size;
+    char app[32], version[32];
+    uint32_t type, fsr, far, cpsr;
+    uint32_t r[13];
+    uint32_t sp, lr, pc;
+    uint32_t nframes;
+    uint32_t frames[CTRUPDATE_CRASH_FRAMES];
+    uint32_t check;
+} ctrupdate_crash_record;
+
+uint32_t ctrupdate_crash_check(const ctrupdate_crash_record *r);
+int ctrupdate_crash_valid(const ctrupdate_crash_record *r);
+/* The Sentry envelope for a record; its length, or -1 when it does not fit. */
+int ctrupdate_crash_envelope(const ctrupdate_crash_record *r, char *out, size_t cap);
+/* The envelope endpoint URL for a DSN (https://KEY@HOST/PROJECT); 0 or -1. */
+int ctrupdate_crash_url(const char *dsn, char *out, size_t cap);
+/* Set by CTRUPDATE_CrashInit: asks the popup logic to show the crash prompt first (returns 0 when there is none). */
+extern int (*ctrupdate_crash_popup)(uint32_t keys_down, void *popup);
+
 /* Highest numbered non-prerelease tag in a /releases reply. */
 int ctrupdate_newest_tag(const char *json, char *out, size_t out_len);
 

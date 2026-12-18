@@ -191,3 +191,25 @@ MIT, see `vendor/miniz/LICENSE`.
 
 - Email: quatricsoftware@gmail.com
 - Discord: https://discord.gg/GDsUqK498S
+
+## Crash reports
+
+`CTRUPDATE_CrashInit(app, version, dsn, path)` installs an exception handler that saves a small record on the SD card
+(`path`, or `crash.bin` next to the app when it is NULL) and then hands over to libctru's normal crash screen. The record
+holds the registers, the version and call-stack addresses; no files or names. Nothing is sent from the crash. At the
+next start the app asks the user and only a yes sends it to the Sentry project of `dsn`:
+
+- apps that draw `CTRUPDATE_Popup` need nothing more: it asks first (A sends, B drops the record), sends on a thread of
+  its own and shows what came of it;
+- console apps call `CTRUPDATE_CrashConsole()` once;
+- apps with their own screens use `CTRUPDATE_CrashPending` / `CTRUPDATE_CrashSend` / `CTRUPDATE_CrashDiscard`.
+
+```c
+CTRUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
+CTRUPDATE_CrashInit("MyApp", APP_VERSION, CRASH_DSN, NULL);
+```
+
+The sender's IP address reaches Sentry as with any internet request, so turn on "Prevent Storing of IP Addresses" in the
+project's settings. Reports carry addresses only; upload the ELF with `sentry-cli` to symbolicate. Tested in Azahar:
+it does not deliver user exception handlers, so the test enters the installed handler the way the kernel would; the
+record is written, read back and posted. Not tried on a console.

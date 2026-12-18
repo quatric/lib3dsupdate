@@ -9,7 +9,7 @@ LIBSRCS := source/3dsupdate.c source/3dsupdate_http.c source/3dsupdate_version.c
 
 all: build/host_test build/host_check
 
-build/host_test: tests/host_test.c source/3dsupdate_version.c source/3dsupdate_extract.c tests/host_sys.c $(MZ)/miniz.c
+build/host_test: tests/host_test.c source/3dsupdate_crash_json.c source/3dsupdate_version.c source/3dsupdate_extract.c tests/host_sys.c $(MZ)/miniz.c
 	@mkdir -p build
 	$(CC) $(CFLAGS) -w $^ -o $@
 

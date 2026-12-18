@@ -333,3 +333,39 @@ out:
     free(url);
     return *cancel ? -1 : result;
 }
+
+int ctrupdate_http_post(const char *url, const char *content_type, const char *body, size_t len, volatile int *cancel)
+{
+    char *line = malloc(URL_MAX);
+    conn_t *c = malloc(sizeof *c);
+    char host[128];
+    const char *path;
+    int status = 0, tls_ready = 0;
+    if (!line || !c || split_url(url, host, sizeof host, &path) < 0) goto out;
+    tls_ready = 1;
+    if (tls_init() < 0) goto out;
+    c->cancel = cancel;
+    if (conn_open(c, host) < 0) {
+        conn_close(c);
+        goto out;
+    }
+    int req = snprintf(line, URL_MAX,
+                       "POST %s HTTP/1.1\r\n"
+                       "Host: %s\r\n"
+                       "User-Agent: lib3dsupdate/1.0\r\n"
+                       "Content-Type: %s\r\n"
+                       "Content-Length: %u\r\n"
+                       "Accept-Encoding: identity\r\n"
+                       "Connection: close\r\n\r\n",
+                       path, host, content_type, (unsigned)len);
+    if (req < URL_MAX && conn_write(c, line, req) == 0 && conn_write(c, body, len) == 0 &&
+        conn_line(c, line, URL_MAX) >= 0 && !strncmp(line, "HTTP/1.", 7))
+        status = atoi(line + 9);
+    conn_close(c);
+
+out:
+    if (tls_ready) tls_free();
+    free(c);
+    free(line);
+    return *cancel ? 0 : status;
+}

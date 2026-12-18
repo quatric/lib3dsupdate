@@ -9,8 +9,12 @@
 
 static int open;
 
+int (*ctrupdate_crash_popup)(uint32_t, void *);
+
 int CTRUPDATE_Popup(uint32_t down, ctrupdate_popup *p)
 {
+    /* a crash report waiting to be sent is asked about first */
+    if (ctrupdate_crash_popup && ctrupdate_crash_popup(down, p)) return CTRUPDATE_POPUP_OPEN;
     if (CTRUPDATE_TakeNotice()) open = 1;
     if (!open) return CTRUPDATE_POPUP_CLOSED;
 

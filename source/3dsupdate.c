@@ -270,6 +270,11 @@ void CTRUPDATE_SetAppPath(const char *path)
         snprintf(app_path, sizeof app_path, "%s%s", sd, path);
 }
 
+const char *ctrupdate_app_file(void)
+{
+    return app_path;
+}
+
 int CTRUPDATE_IsInstalledTitle(void)
 {
     return ctrupdate_sys_is_cia();

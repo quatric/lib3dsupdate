@@ -121,6 +121,26 @@ int CTRUPDATE_Popup(uint32_t keys_down, ctrupdate_popup *popup);
  * before the first digit is skipped. Returns <0, 0 or >0. */
 int CTRUPDATE_CompareVersions(const char *a, const char *b);
 
+/* Crash reports. CTRUPDATE_CrashInit installs an exception handler that saves a small record on the SD card
+ * (registers and call-stack addresses, no files or names) and then hands over to libctru's normal crash screen.
+ * Nothing is sent from the crash. At the next start ask the user; only a yes sends it to the Sentry project of
+ * `dsn` (https://KEY@HOST/PROJECT, a send-only key). `path` is where the record goes (NULL: crash.bin next to the
+ * app, from CTRUPDATE_SetAppPath, so call that first).
+ *
+ *     CTRUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
+ *     CTRUPDATE_CrashInit("MyApp", APP_VERSION, CRASH_DSN, NULL);
+ *
+ * Apps that draw CTRUPDATE_Popup need nothing more: it asks first ("A: Send  B: Don't send"), sends on a thread
+ * of its own and shows the result. Console apps call CTRUPDATE_CrashConsole() once; apps with their own screens use
+ * CrashPending / CrashSend / CrashDiscard. CrashSend blocks for a few seconds and returns the HTTP status (2xx:
+ * sent), 0 when there was no record and -1 with no reply. */
+int CTRUPDATE_CrashInit(const char *app, const char *version, const char *dsn, const char *path);
+void CTRUPDATE_CrashStop(void);
+int CTRUPDATE_CrashPending(void);
+void CTRUPDATE_CrashDiscard(void);
+int CTRUPDATE_CrashSend(void);
+int CTRUPDATE_CrashConsole(void);
+
 #ifdef __cplusplus
 }
 #endif
