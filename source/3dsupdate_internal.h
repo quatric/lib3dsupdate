@@ -59,9 +59,10 @@ int ctrupdate_release_asset(const char *json, const char *tag, int cia, char *ou
  * so a renamed copy is updated in place. Every file is written to a temporary
  * name first and only renamed over the old one once all of them were written,
  * so a failure leaves the installed app untouched. progress gets bytes written
- * so far and the total. Returns 0 on success; err gets a short reason. */
+ * so far and the total, and returns nonzero to give up before anything is
+ * replaced. Returns 0 on success; err gets a short reason. */
 int ctrupdate_extract(const char *zip_path, const char *app_dir, const char *exe_name,
-                      void (*progress)(void *, unsigned long long, unsigned long long), void *ctx, char *err,
+                      int (*progress)(void *, unsigned long long, unsigned long long), void *ctx, char *err,
                       size_t err_len);
 
 /* The "3ds/<Name>" folder name inside a zip, or "" if none. */
@@ -77,9 +78,10 @@ int ctrupdate_replace(const char *src, const char *dst);
 int ctrupdate_sys_thread(void *(*fn)(void *));
 unsigned long long ctrupdate_sys_ms(void);
 void ctrupdate_sys_sleep_ms(int ms);
-/* Connect to the network if needed. Returns 0 when it is usable. */
+/* Connect to the network if needed. Returns 0 when it is usable; the caller
+ * then has the network to itself until ctrupdate_sys_net_down. */
 int ctrupdate_sys_net_up(volatile int *cancel);
-/* Release whatever ctrupdate_sys_net_up took for the library itself. */
+/* Release whatever ctrupdate_sys_net_up took. Only after it returned 0. */
 void ctrupdate_sys_net_down(void);
 /* mbedTLS entropy source. */
 int ctrupdate_sys_entropy(void *data, unsigned char *out, size_t len, size_t *olen);

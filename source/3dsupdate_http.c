@@ -259,7 +259,7 @@ int ctrupdate_http_get(const char *start_url, const char *accept, ctrupdate_sink
         long long length = -1;
         location[0] = 0;
         if (req >= URL_MAX || conn_write(c, line, req) < 0 || conn_line(c, line, URL_MAX) < 0 ||
-            strncmp(line, "HTTP/1.", 7) || (status = atoi(line + 9)) < 100) {
+            strncmp(line, "HTTP/1.", 7) || strlen(line) < 12 || (status = atoi(line + 9)) < 100) {
             conn_close(c);
             break;
         }
@@ -359,7 +359,7 @@ int ctrupdate_http_post(const char *url, const char *content_type, const char *b
                        "Connection: close\r\n\r\n",
                        path, host, content_type, (unsigned)len);
     if (req < URL_MAX && conn_write(c, line, req) == 0 && conn_write(c, body, len) == 0 &&
-        conn_line(c, line, URL_MAX) >= 0 && !strncmp(line, "HTTP/1.", 7))
+        conn_line(c, line, URL_MAX) >= 0 && !strncmp(line, "HTTP/1.", 7) && strlen(line) >= 12)
         status = atoi(line + 9);
     conn_close(c);
 

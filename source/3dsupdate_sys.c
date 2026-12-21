@@ -62,7 +62,11 @@ mbedtls_ms_time_t mbedtls_ms_time(void)
  * starts soc when the app has not, and stops it again when it is done. */
 static u32 *soc_buffer;
 
-int ctrupdate_sys_net_up(volatile int *cancel)
+/* Held from a net_up that worked to its net_down: the soc service and the TLS
+ * state are shared, and a crash report may be sent during the update check. */
+static LightLock net_lock = 1; /* unlocked */
+
+static int net_start(volatile int *cancel)
 {
     if (*cancel) return -1;
     if (!soc_buffer) {
@@ -84,12 +88,27 @@ int ctrupdate_sys_net_up(volatile int *cancel)
     return wifi && gethostid() ? 0 : -1;
 }
 
-void ctrupdate_sys_net_down(void)
+static void net_stop(void)
 {
     if (!soc_buffer) return;
     socExit();
     free(soc_buffer);
     soc_buffer = NULL;
+}
+
+int ctrupdate_sys_net_up(volatile int *cancel)
+{
+    LightLock_Lock(&net_lock);
+    if (net_start(cancel) == 0) return 0;
+    net_stop();
+    LightLock_Unlock(&net_lock);
+    return -1;
+}
+
+void ctrupdate_sys_net_down(void)
+{
+    net_stop();
+    LightLock_Unlock(&net_lock);
 }
 
 /* ── Entropy ─────────────────────────────────────────────────────────────── */

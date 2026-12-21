@@ -59,7 +59,8 @@ ctrupdate_state CTRUPDATE_Wait(int timeout_ms);
 
 /* Stop caring about the result. The thread finishes in the background; its
  * result is discarded and the state becomes CTRUPDATE_CANCELLED. During an
- * install this stops the download. */
+ * install this stops the download, or the unpacking before any file of the
+ * app is replaced. */
 void CTRUPDATE_Cancel(void);
 
 /* Returns 1 exactly once, the first time it is called after a newer release

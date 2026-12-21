@@ -22,10 +22,12 @@ enum { CP_UNCHECKED, CP_ASK, CP_SENDING, CP_SENT, CP_FAILED, CP_REFUSED, CP_DONE
 static int cp_state;
 static int crash_popup(uint32_t down, void *vp);
 
-/* Code is mapped at 0x00100000 and up; the main thread's stack ends at 0x10000000. */
+/* Where the app's code is mapped, found in CrashInit: reading outside it would fault inside the handler. */
+static uint32_t code_start, code_end;
+
 static int in_code(uint32_t a)
 {
-    return a >= 0x00100000u && a < 0x02000000u;
+    return a >= code_start && a < code_end && code_end - a >= 4;
 }
 
 /* Is v a return address: ARM or Thumb code right after a BL/BLX? */
@@ -101,6 +103,13 @@ int CTRUPDATE_CrashInit(const char *app, const char *version, const char *dsn, c
     ctrupdate_crash_popup = crash_popup; /* the Popup prompt (a no-op for apps that do not draw it) */
     cp_state = CP_UNCHECKED;
 
+    MemInfo mem;
+    PageInfo page;
+    if (R_SUCCEEDED(svcQueryMemory(&mem, &page, (u32)CTRUPDATE_CrashInit & ~3u))) {
+        code_start = mem.base_addr;
+        code_end = mem.base_addr + mem.size;
+    }
+
     u8 *tls = (u8 *)getThreadLocalStorage();
     ExceptionHandler cur = *(ExceptionHandler *)(tls + 0x40);
     if (cur == crash_handler) return 0; /* already in */
@@ -169,9 +178,10 @@ int CTRUPDATE_CrashSend(void)
         return -1;
     }
     int status = 0;
-    if (ctrupdate_sys_net_up(&no_cancel) == 0)
+    if (ctrupdate_sys_net_up(&no_cancel) == 0) {
         status = ctrupdate_http_post(url, "application/x-sentry-envelope", body, (size_t)len, &no_cancel);
-    ctrupdate_sys_net_down();
+        ctrupdate_sys_net_down();
+    }
     free(body);
     /* Sent, or refused for good (a wrong DSN or a bad event will not get better): drop it. No reply, a busy server
      * (429) or a server error: keep it for the next run. */

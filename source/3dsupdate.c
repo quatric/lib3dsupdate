@@ -52,7 +52,8 @@ static void *check_thread(void *arg)
     char tag[sizeof latest];
     membuf_t body = {malloc(MAX_BODY + 1), 0};
 
-    if (body.data && ctrupdate_sys_net_up(&cancelled) == 0 && !cancelled) {
+    int net = body.data && ctrupdate_sys_net_up(&cancelled) == 0;
+    if (net && !cancelled) {
         char api[256];
         snprintf(api, sizeof api, "https://api.github.com/repos/%s/%s/releases?per_page=10", owner, repo);
         if (ctrupdate_http_get(api, "application/vnd.github+json", mem_sink, NULL, &body, &cancelled) == 0) {
@@ -69,7 +70,7 @@ static void *check_thread(void *arg)
             }
         }
     }
-    ctrupdate_sys_net_down();
+    if (net) ctrupdate_sys_net_down();
     free(body.data);
     state = cancelled ? CTRUPDATE_CANCELLED : result;
     running = 0;
@@ -115,10 +116,11 @@ static void on_length(void *ctx, long long len)
     ((download_t *)ctx)->total = len;
 }
 
-static void on_extract(void *ctx, unsigned long long done, unsigned long long total)
+static int on_extract(void *ctx, unsigned long long done, unsigned long long total)
 {
     (void)ctx;
     if (total) progress = DOWNLOAD_SHARE + (int)(done * (100 - DOWNLOAD_SHARE) / total);
+    return cancelled;
 }
 
 static int is_dir(const char *path)
@@ -155,9 +157,9 @@ static int install_cia(void)
     install_dir[0] = 0;
     if (ctrupdate_sys_cia_begin() != 0) return fail("cannot start installing");
     download_t d = {NULL, -1, 0};
-    int ok = ctrupdate_sys_net_up(&cancelled) == 0 &&
-             ctrupdate_http_get(asset, "application/octet-stream", cia_sink, on_length, &d, &cancelled) == 0;
-    ctrupdate_sys_net_down();
+    int net = ctrupdate_sys_net_up(&cancelled) == 0;
+    int ok = net && ctrupdate_http_get(asset, "application/octet-stream", cia_sink, on_length, &d, &cancelled) == 0;
+    if (net) ctrupdate_sys_net_down();
     if (!ok) {
         ctrupdate_sys_cia_end(0);
         return fail(cancelled ? "cancelled" : "download failed");
@@ -202,10 +204,10 @@ static int install(void)
         return fail("cannot write to the SD card");
     }
     install_state = CTRUPDATE_INSTALL_DOWNLOADING;
-    int ok = ctrupdate_sys_net_up(&cancelled) == 0 &&
-             ctrupdate_http_get(asset, "application/octet-stream", file_sink, on_length, &d, &cancelled) == 0;
+    int net = ctrupdate_sys_net_up(&cancelled) == 0;
+    int ok = net && ctrupdate_http_get(asset, "application/octet-stream", file_sink, on_length, &d, &cancelled) == 0;
     if (fclose(d.f) != 0) ok = 0;
-    ctrupdate_sys_net_down();
+    if (net) ctrupdate_sys_net_down();
     if (!ok) {
         fail(cancelled ? "cancelled" : "download failed");
         goto out;
@@ -221,8 +223,10 @@ static int install(void)
 
     if (is_zip) {
         if (ctrupdate_extract(tmp, install_dir, exe[0] ? exe : NULL, on_extract, NULL, install_error,
-                              sizeof install_error) < 0)
+                              sizeof install_error) < 0) {
+            if (cancelled) fail("cancelled");
             goto out;
+        }
     } else {
         /* A bare .3dsx replaces the running file. */
         const char *ext = ".3dsx";
