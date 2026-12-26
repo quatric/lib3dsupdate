@@ -213,3 +213,7 @@ The sender's IP address reaches Sentry as with any internet request, so turn on 
 project's settings. Reports carry addresses only; upload the ELF with `sentry-cli` to symbolicate. Tested in Azahar:
 it does not deliver user exception handlers, so the test enters the installed handler the way the kernel would; the
 record is written, read back and posted. Not tried on a console.
+
+---
+
+More open-source projects from [quatric software](https://quatricsoftware.com/).
